@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>gbc1 preview</title>
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #202020;
+      color: #d0d0d0;
+      font-family: system-ui, sans-serif;
+      /* ダブルタップでの拡大を止める（iOS Safari が対応している値）。
+         操作する部分の連打やスクロール、ピンチでの拡大は player.js で止める。 */
+      touch-action: manipulation;
+      /* 引っ張り（端で伸びる、引っ張って再読み込み）を止める。 */
+      overscroll-behavior: none;
+      /* 長押しメニュー、文字選択、タップ時の色付けを止める。 */
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+    }
+    #screen {
+      /* 160×144 を拡大し、ぼかさずに表示する。 */
+      width: min(640px, calc(100vw - 32px));
+      aspect-ratio: 160 / 144;
+      image-rendering: pixelated;
+      background: #000;
+      touch-action: none;
+    }
+    p {
+      margin: 0;
+      font-size: 14px;
+    }
+    #build-id {
+      font-family: ui-monospace, monospace;
+      color: #909090;
+    }
+
+    /* タッチUI。タッチできる端末（指で操作する端末）でだけ表示する。 */
+    #controls {
+      display: none;
+    }
+    #controls, #controls * {
+      touch-action: none;
+    }
+    .dpad {
+      position: relative;
+      width: 144px;
+      height: 144px;
+    }
+    .dpad span {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      background: #4a4a4a;
+    }
+    .dpad .up     { left: 48px; top: 0;     border-radius: 6px 6px 0 0; }
+    .dpad .down   { left: 48px; top: 96px;  border-radius: 0 0 6px 6px; }
+    .dpad .left   { left: 0;    top: 48px;  border-radius: 6px 0 0 6px; }
+    .dpad .right  { left: 96px; top: 48px;  border-radius: 0 6px 6px 0; }
+    .dpad .center { left: 48px; top: 48px; }
+    .menu {
+      display: flex;
+      gap: 12px;
+    }
+    .menu div {
+      width: 64px;
+      height: 24px;
+      border-radius: 12px;
+      background: #4a4a4a;
+      font-size: 10px;
+      line-height: 24px;
+      text-align: center;
+    }
+    .ab {
+      position: relative;
+      width: 144px;
+      height: 112px;
+    }
+    .ab div {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #7a2a4a;
+      font-size: 18px;
+      line-height: 64px;
+      text-align: center;
+    }
+    .ab [data-button="B"] { left: 0;  top: 40px; }
+    .ab [data-button="A"] { left: 76px; top: 0; }
+    #controls .pressed {
+      filter: brightness(1.8);
+    }
+
+    @media (pointer: coarse) {
+      .keyboard-help {
+        display: none;
+      }
+      /* 縦向きでもスクロールせずに全体が収まるよう、ゲーム画面を画面の高さに合わせる。 */
+      #screen {
+        width: max(160px, min(640px, calc(100vw - 32px), calc((100dvh - 340px) * 160 / 144)));
+      }
+      /* 縦向き：ゲーム画面の下に、十字キー、SELECT・START、B・A を並べる。 */
+      #controls {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          "dpad . ab"
+          "menu menu menu";
+        align-items: center;
+        justify-items: center;
+        row-gap: 16px;
+        width: min(640px, calc(100vw - 32px));
+      }
+      .dpad { grid-area: dpad; }
+      .ab   { grid-area: ab; }
+      .menu { grid-area: menu; }
+    }
+
+    @media (pointer: coarse) and (orientation: landscape) {
+      /* 横向き：ゲーム画面を中央に置き、左に十字キーと SELECT・START、右に B・A。 */
+      #screen {
+        width: max(160px, min(calc(100vw - 2 * 180px), calc((100vh - 96px) * 160 / 144)));
+      }
+      #controls {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: auto;
+        pointer-events: none;
+      }
+      .dpad, .ab, .menu {
+        position: absolute;
+        pointer-events: auto;
+      }
+      .dpad { left: max(16px, env(safe-area-inset-left)); top: calc(50% - 72px); }
+      .ab   { right: max(16px, env(safe-area-inset-right)); top: calc(50% - 56px); }
+      .menu { left: max(16px, env(safe-area-inset-left)); top: calc(50% + 88px); width: 144px; justify-content: space-between; }
+      .menu div { width: 64px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="screen" width="160" height="144"></canvas>
+    <div id="controls">
+      <div class="dpad" data-dpad>
+        <span class="up" data-shows="up"></span>
+        <span class="down" data-shows="down"></span>
+        <span class="left" data-shows="left"></span>
+        <span class="right" data-shows="right"></span>
+        <span class="center"></span>
+      </div>
+      <div class="menu">
+        <div data-button="select">SELECT</div>
+        <div data-button="start">START</div>
+      </div>
+      <div class="ab">
+        <div data-button="B">B</div>
+        <div data-button="A">A</div>
+      </div>
+    </div>
+    <p id="status">読み込み中…</p>
+    <p class="keyboard-help">十字キー：矢印キー　A：X　B：Z　START：Enter　SELECT：Shift</p>
+    <p id="build-id"></p>
+    <p><a href="binjgb-LICENSE.txt" style="color:#909090">binjgb</a> (MIT License) を使用しています。</p>
+  </main>
+  <script src="binjgb.js"></script>
+  <script src="player.js"></script>
+</body>
+</html>

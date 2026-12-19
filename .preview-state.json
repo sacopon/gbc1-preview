@@ -1,0 +1,17 @@
+{
+  "main": {
+    "artifact_id": 17311715604,
+    "digest": "sha256:a5faafd313e4de22f010fcf3b6e90219417cbe254a3560bec074c09b7473375f",
+    "head_sha": "b13eb96a131f4a85440e523aadd68638f9ea029d",
+    "run_id": 50492083299
+  },
+  "pull_requests": {
+    "15": {
+      "artifact_id": 17311986227,
+      "digest": "sha256:a15672216c707a11f41fbd035ae73e9b809fa54b0071fcca129d1270a326387e",
+      "head_sha": "eea9ee12e82610c6acad9a11a6aba00c12fbcff4",
+      "run_id": 50492791806
+    }
+  },
+  "version": 1
+}
