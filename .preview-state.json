@@ -1,0 +1,10 @@
+{
+  "main": {
+    "artifact_id": 18132552865,
+    "digest": "sha256:ae24abbb1ea4fc07edd61e4629bafd4293ecffd1f3464078b14d835dad9d844a",
+    "head_sha": "4676230741386d9cb0c67c18a101cf805d390a74",
+    "run_id": 52492498539
+  },
+  "pull_requests": {},
+  "version": 1
+}
